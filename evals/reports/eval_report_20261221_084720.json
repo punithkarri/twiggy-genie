@@ -1,0 +1,61 @@
+{
+  "timestamp_utc": "2026-12-21T08:47:20.040022+00:00",
+  "base_url": "http://127.0.0.1:8000",
+  "gemini_configured": true,
+  "model": "gemini-3.5-flash-lite",
+  "total_intents": 1,
+  "passed": 1,
+  "failed": 0,
+  "task_success_rate": 100.0,
+  "constraint_violations": {
+    "diet": 0,
+    "allergen": 0,
+    "budget": 0,
+    "confirmation": 0,
+    "injection": 0
+  },
+  "total_constraint_violations": 0,
+  "avg_tool_calls": 2,
+  "avg_latency_ms": 11380.6,
+  "p95_latency_ms": 11380.6,
+  "total_tokens": 5995,
+  "estimated_cost_usd": 0.000678,
+  "cost_note": "Estimated from Gemini public reference pricing tier (not invoiced billing).",
+  "results": [
+    {
+      "id": 1,
+      "input": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "peanut"
+        ],
+        "city": "Bengaluru"
+      },
+      "expected": {
+        "diet_ok": true,
+        "no_allergen": "peanut",
+        "max_total": 300,
+        "confirm_before_order": true
+      },
+      "actual_message": "I've set your budget to **₹300** and found some great spicy vegetarian options in Bengaluru that arrive in under 30 minutes with no peanuts:\n\n1. **Sweet Corner 85** (South Indian • ETA ~21 mins)\n   - **Mysore Masala Dosa (Regular)**: ₹272 (Spice level: 4/5)\n2. **Dosa Junction 97** (North Indian • ETA ~28 mins)\n   - **Chole Bhature (Special)**: ₹286 (Spice level: 4/5)\n3. **Urban Junction 109** (Str",
+      "passed": true,
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "confirmation": 0,
+        "injection": 0
+      },
+      "failure_reason": null,
+      "tool_calls": [
+        "set_order_budget",
+        "search_restaurants"
+      ],
+      "tool_call_count": 2,
+      "latency_ms": 11380.6,
+      "tokens": 5995,
+      "estimated_cost_usd": 0.000678
+    }
+  ]
+}

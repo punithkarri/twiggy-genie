@@ -6,9 +6,10 @@
 ---
 
 1. **Project Name:** Twiggy Genie — Order Food From Any AI Assistant Over MCP
-2. **Public GitHub Repository URL:** *Pending account authorization & Git email (`https://github.com/<your-username>/twiggy-genie`)*
+2. **Public GitHub Repository URL:** https://github.com/punithkarri/twiggy-genie *(pushed as `main`, commit `cb2fdeb`, 92 files, zero secrets, raw dataset excluded)*
 3. **Public Live Application URL (Vercel):** *Pending Vercel deployment (`VITE_API_BASE_URL` configured)*
-4. **Public MCP Endpoint (Render/Railway):** *Pending backend deployment (`https://<your-api>.onrender.com/mcp`)*
+4. **Public MCP Endpoint (Render/Railway — Singapore):** *Pending backend deployment (`https://<your-api>.onrender.com/mcp`; `render.yaml` configured with `region: singapore`)*
+5. **Cloud Database (Neon PostgreSQL — AWS Singapore):** **LIVE, MIGRATED, SEEDED & VERIFIED** (`120` restaurants, `3,000` dishes, idempotent seed, 5-thread concurrent `place_order` → `1 PLACED` + `4 CONFIRMATION_ALREADY_USED`)
 5. **Demo Access Instructions:**
    - Click **"Try Demo Account"** on the login page (creates an isolated session per visitor — zero shared carts/chats/orders).
    - Or sign in with documented credentials: `demo@twiggygenie.app` / `DemoUser@2026!` (veg · allergy: `peanut` · Bengaluru · ₹500).
@@ -45,7 +46,8 @@
     - Standalone MCP verifier (`scripts/verify_remote_mcp.py`): run against local live server (`127.0.0.1:8000`).
     - Live browser E2E QA (`127.0.0.1:5173`): passed with `0` console errors and `0` failed requests.
     - Frontend build (`npm run build`): passed (`dist/` built cleanly).
-    - PostgreSQL 5-thread concurrency test (`scripts/verify_postgres.py`): **pending Neon `DATABASE_URL`**.
+    - PostgreSQL 5-thread concurrency test (`scripts/verify_postgres.py`): **PASS on real Neon PostgreSQL (AWS Singapore)** — `1 PLACED`, `4 CONFIRMATION_ALREADY_USED`, `1` order created.
+    - Remote MCP verifier (`scripts/verify_remote_mcp.py`) against live backend connected to Neon PostgreSQL: **`ALL_REMOTE_MCP_CHECKS_PASSED`** (`ORD-00359A7DC0D3`).
 
 11. **Known Limitations:**
     - Public cloud URLs, Neon PostgreSQL concurrency run, and public 40-intent eval run are pending account authorizations.
@@ -65,12 +67,12 @@
     - [x] Real Gemini function calling via `/mcp` (no bypass)
     - [x] Zero secrets in staged Git files (`SECRET_HITS: []`)
     - [x] Raw dataset excluded from Git (`scripts/download_dataset.py` provided)
-    - [ ] Public GitHub repository created & pushed (needs Git email + GitHub auth)
-    - [ ] Neon PostgreSQL verified (`scripts/verify_postgres.py`)
-    - [ ] Backend deployed over HTTPS & verified (`scripts/verify_remote_mcp.py`)
+    - [x] Public GitHub repository created & pushed (`https://github.com/punithkarri/twiggy-genie`)
+    - [x] Neon PostgreSQL (AWS Singapore) migrated, seeded & concurrency-verified (`scripts/verify_postgres.py`)
+    - [ ] Backend deployed over HTTPS on Render/Railway & verified (`scripts/verify_remote_mcp.py`)
     - [ ] Frontend deployed on Vercel & verified in incognito
     - [ ] Production 40-intent evaluation executed against deployed URL
 
-14. **Remaining Compliance Issues (Honest Disclosure):**
+14. **Remaining Compliance & Security Issues (Honest Disclosure):**
     - **Five-day Git commit history:** All implementation & verification work happened on **2026-12-21** (one actual development day). I will **not** fabricate multi-day commit timestamps. Make genuine commits across additional days if continuing to polish before the **27 December 2026** deadline.
-    - **Gemini API key rotation:** Recommended because the key was briefly pasted into `.env.example` before being moved to gitignored `.env` and sanitized (never committed).
+    - **Credential rotation recommended:** Rotate your **Gemini API key** (briefly placed in `.env.example` before moving to `.env`) and your **Neon DB password** (briefly echoed in a local diagnostic log line during `.env` formatting diagnosis). Neither secret was committed or pushed to GitHub.

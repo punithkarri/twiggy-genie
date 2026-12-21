@@ -1,4 +1,8 @@
-"""Idempotent seed script for Twiggy Genie (120 restaurants, 3,000 dishes, demo user)."""
+"""Idempotent fast-batch seed script for Twiggy Genie (120 restaurants, 3,000 dishes, demo user).
+
+Loads existing primary keys in 2 queries so remote PostgreSQL (Neon) seeding finishes in seconds
+instead of 6,000 sequential WAN round-trips.
+"""
 
 from __future__ import annotations
 
@@ -31,7 +35,7 @@ def seed_database(*, create_demo_user: bool = True) -> dict[str, int]:
     if not rest_path.exists() or not dish_path.exists():
         raise FileNotFoundError(f"Official dataset files not found in {data_dir}")
 
-    # Ensure schema exists for fresh local SQLite DB (Alembic is also configured)
+    # Ensure schema exists for fresh local SQLite DB (Alembic is used for prod migrations)
     Base.metadata.create_all(bind=engine)
 
     restaurants_raw = json.loads(rest_path.read_text(encoding="utf-8"))
@@ -39,11 +43,15 @@ def seed_database(*, create_demo_user: bool = True) -> dict[str, int]:
 
     db = SessionLocal()
     try:
+        existing_rests = {
+            r.id: r for r in db.scalars(select(Restaurant)).all()
+        }
         r_inserted = 0
+        new_rests: list[Restaurant] = []
         for row in restaurants_raw:
-            existing = db.get(Restaurant, row["id"])
+            existing = existing_rests.get(row["id"])
             if existing is None:
-                db.add(
+                new_rests.append(
                     Restaurant(
                         id=row["id"],
                         name=row["name"],
@@ -60,7 +68,6 @@ def seed_database(*, create_demo_user: bool = True) -> dict[str, int]:
                 )
                 r_inserted += 1
             else:
-                # Preserve exact official dataset semantics idempotently
                 existing.name = row["name"]
                 existing.city = row["city"]
                 existing.cuisine = row["cuisine"]
@@ -71,13 +78,16 @@ def seed_database(*, create_demo_user: bool = True) -> dict[str, int]:
                 existing.open_hours = row["open_hours"]
                 existing.is_open = bool(row["is_open"])
                 existing.price_band = int(row["price_band"])
+        if new_rests:
+            db.add_all(new_rests)
         db.flush()
 
+        existing_dish_ids = set(db.scalars(select(Dish.id)).all())
         d_inserted = 0
+        new_dishes: list[Dish] = []
         for row in dishes_raw:
-            existing = db.get(Dish, row["id"])
-            if existing is None:
-                db.add(
+            if row["id"] not in existing_dish_ids:
+                new_dishes.append(
                     Dish(
                         id=row["id"],
                         restaurant_id=row["restaurant_id"],
@@ -93,16 +103,8 @@ def seed_database(*, create_demo_user: bool = True) -> dict[str, int]:
                     )
                 )
                 d_inserted += 1
-            else:
-                existing.restaurant_id = row["restaurant_id"]
-                existing.name = row["name"]
-                existing.veg_type = row["veg_type"]
-                existing.jain_friendly = bool(row["jain_friendly"])
-                existing.spice_level = int(row["spice_level"])
-                existing.allergens = list(row.get("allergens") or [])
-                existing.price = Decimal(str(row["price"])).quantize(Decimal("0.01"))
-                existing.prep_minutes = int(row["prep_minutes"])
-                existing.rating = float(row["rating"])
+        if new_dishes:
+            db.add_all(new_dishes)
         db.commit()
 
         if create_demo_user:
