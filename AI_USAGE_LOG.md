@@ -1,0 +1,10 @@
+# AI Usage Log — Twiggy Genie
+
+This log records actual AI assistance used during development on 2026-12-21. No fabricated dates or unperformed human reviews are listed.
+
+| Date | Tool | Task | Generated / Modified Components | Human Review Status | Tests Performed |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-21 | Antigravity (AI Pair Engineer) | Phase 0: Dataset inspection, schema audit, prompt-injection discovery, planning docs | `docs/DATASET_ANALYSIS.md`, `docs/TEST_MATRIX.md`, `docs/REQUIREMENTS_TRACKER.md`, `docs/IMPLEMENTATION_PLAN.md` | Approved by user in chat before Phase 1 | Static JSON/CSV integrity checks (120 restaurants, 3,000 dishes, 40 intents, 0 nulls, 0 mismatches) |
+| 2026-12-21 | Antigravity (AI Pair Engineer) | Phase 1–2: Repo setup, SQLAlchemy models, Alembic config, idempotent seed, auth, `/api/eval/token`, commerce services, guardrails, lifecycle simulator | `backend/app/config.py`, `database.py`, `models/`, `auth/`, `guardrails/`, `services/`, `simulator/`, `migrations/`, `scripts/seed_database.py` | Pending user review | Seed run twice idempotently; pytest suite (`test_auth_and_seed.py`, `test_commerce_and_guardrails.py`) |
+| 2026-12-21 | Antigravity (AI Pair Engineer) | Phase 3–4: Official FastMCP Streamable HTTP server at `/mcp`, Genie agent (`google-genai`), React+TS+Tailwind frontend, SSE streaming, voice STT/TTS, Hinglish & time-based prompts | `backend/app/mcp/server.py`, `backend/app/agent/genie_agent.py`, `backend/app/api/routes.py`, `frontend/src/**` | Pending user review | Live official MCP client tests + 18 adversarial security tests (`test_mcp_and_security.py`); `npm run build` |
+| 2026-12-21 | Antigravity (AI Pair Engineer) | Phase 5–6: Eval harness, CI workflow, Dockerfile, Render/Vercel configs, documentation | `scripts/run_evals.py`, `backend/Dockerfile`, `render.yaml`, `frontend/vercel.json`, `.github/workflows/ci.yml`, `ARCHITECTURE.md`, `README.md`, `INTERVIEW_GUIDE.md` | Pending user review | Live server probes & end-to-end checks (see `BUILD_STATUS.md`) |
