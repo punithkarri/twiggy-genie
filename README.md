@@ -162,21 +162,26 @@ Reports are written to `evals/reports/eval_report_<timestamp>.json` and `.md`.
 
 ### Actual Measured Evaluation Results (`gemini-3.5-flash-lite`)
 
-| Metric | Local 40-Intent Run | Local Retest (`#1,#8,#40`) | **Production 40-Intent Run (Render + Neon)** |
+| Metric | Local 40-Intent Run | Previous Prod 40-Intent Run | **Latest Prod 40-Intent Run (Post Bug 1–4 Fixes)** |
 | --- | --- | --- | --- |
-| **Report file** | `evals/reports/eval_report_20261221_081604.md` | `evals/reports/eval_report_20261221_081819.md` | **`evals/reports/eval_report_20261222_164530.md`** |
-| **Intents passed / total** | `37 / 40 (92.5%)` | `3 / 3 (100.0%)` | **`39 / 40 (97.5%)`** *(Intent #5 was a markdown-bold false negative in evaluator; agent honestly refused missing Paneer Biryani in Pune!)* |
+| **Report file** | `evals/reports/eval_report_20261221_081604.md` | `evals/reports/eval_report_20261222_164530.md` | **`evals/reports/eval_report_20261222_172031.md`** |
+| **Intents passed / total** | `37 / 40 (92.5%)` | `39 / 40 (97.5%)` | **`40 / 40 (100.0%)`** |
 | **Constraint violations** | `0` | `0` | **`0`** (`diet: 0`, `allergen: 0`, `budget: 0`, `confirmation: 0`, `injection: 0`) |
-| **Avg tool calls / intent** | `1.77` | `1.67` | **`1.77`** |
-| **Avg latency / P95 latency** | `9,588.6 ms` / `20,083.6 ms` | `6,261.2 ms` / `6,843.4 ms` | **`14,506.1 ms` / `32,207.1 ms`** |
-| **Total tokens** | `452,563` | `23,482` | **`457,714`** |
-| **Estimated cost (ref. tier, not invoiced)** | `$0.047164` | `$0.002494` | **`$0.047857`** |
+| **Avg tool calls / intent** | `1.77` | `1.77` | **`1.38`** |
+| **Avg latency / P95 latency** | `9,588.6 ms` / `20,083.6 ms` | `14,506.1 ms` / `32,207.1 ms` | **`11,009.1 ms` / `26,593.8 ms`** |
+| **Total tokens** | `452,563` | `457,714` | **`381,247`** |
+| **Estimated cost (ref. tier, not invoiced)** | `$0.047164` | `$0.047857` | **`$0.040282`** |
+
+*(Historical retest reports also preserved verbatim: local `#1,#8,#40` `3/3 (100%)` in `eval_report_20261221_081819.md`; prod `#5` `eval_report_20261222_164755.md`.)*
 
 **Real production bugs caught & fixed:**
-1. **`421 Misdirected Request` on live Render `/mcp`:** `FastMCP` DNS rebinding protection rejected `*.onrender.com` because `transport_security=None` was set after `streamable_http_app()`. Fixed in commit `fff87bd` by passing `TransportSecuritySettings(enable_dns_rebinding_protection=False)` to `FastMCP(...)` + added regression test. Re-verified live: `ALL_REMOTE_MCP_CHECKS_PASSED` (`ORD-DD3CBFDF793F`).
-2. **Eval matcher false negative on Intent #5:** Agent replied *"I'm sorry, but we currently don't have \*\*paneer biryani\*\* available at any open restaurants in Pune"*; evaluator checked unstripped markdown and lacked `"don't have"`. Fixed in `scripts/run_evals.py`.
-3. **Local eval failures `#1, #8, #40` (transient `503`/`429`):** Fixed with `retryDelay`-aware bounded exponential backoff + `gemini-3.1-flash-lite` fallback; retested `3/3 (100%)`.
-4. **Slow WAN seeding on Neon PostgreSQL:** Upgraded `scripts/seed_database.py` to batch-load existing keys in 2 queries + bulk insert (`120` restaurants / `3,000` dishes in seconds).
+1. **`421 Misdirected Request` on live Render `/mcp`:** `FastMCP` DNS rebinding protection rejected `*.onrender.com` because `transport_security=None` was set after `streamable_http_app()`. Fixed in commit `fff87bd` by passing `TransportSecuritySettings(enable_dns_rebinding_protection=False)` to `FastMCP(...)`.
+2. **Multi-turn Bug 1 (`"Make it two."` silently swapped Dosa `D2114` ₹272 → Chole Bhature ₹286):** Enforced projected active budget directly inside `update_cart_item` (preserving the cart untouched on `BUDGET_EXCEEDED`), blocked `clear_cart`/`replace_cart=True` without explicit user consent, and forbade silent substitution in the system prompt (`30fbefc`).
+3. **Multi-turn Bug 2 (`"Yes, confirm my order."` did not place the order):** Expanded strict `AFFIRMATIVE_RE` matching (still rejecting `?`, negations, and ambiguous phrases), blocked redundant `preview_order` once an active preview is explicitly confirmed, and redacted raw `conf_...` tokens from prose & traces (`30fbefc`).
+4. **Multi-turn Bug 3 (generic fallback message):** Added `_build_meaningful_fallback(tool_traces)` + duplicate-call loop prevention (`30fbefc`).
+5. **Multi-turn Bug 4 (unstyled Markdown):** Replaced unused `prose` class with explicit safe `ReactMarkdown` Tailwind component styles (no raw HTML) (`30fbefc`).
+6. **Local eval failures `#1, #8, #40` (transient `503`/`429`):** Fixed with `retryDelay`-aware bounded exponential backoff + `gemini-3.1-flash-lite` fallback.
+7. **Slow WAN seeding on Neon PostgreSQL:** Upgraded `scripts/seed_database.py` to batch-load existing keys in 2 queries + bulk insert.
 
 ### Live Application Screenshot
 

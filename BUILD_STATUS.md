@@ -9,7 +9,7 @@
 | Phase 2 | Commerce engine, guardrails, confirmations, >₹2,000 approval, lifecycle simulator | **Complete** | `19/19` pytest + prod 5-thread concurrent `place_order` (`[201, 409, 409, 409, 409]`) |
 | Phase 3 | Remote Streamable HTTP MCP server at exact `/mcp` (8 required + 5 helper tools) | **Complete** | Fixed Render `421` (`fff87bd`); live `verify_remote_mcp.py` → `ALL_REMOTE_MCP_CHECKS_PASSED` (`ORD-DD3CBFDF793F`) |
 | Phase 4 | Genie AI agent (`gemini-3.5-flash-lite` over real `/mcp`) + React/TS/Tailwind frontend | **Complete** | Deployed on Vercel (`https://twiggy-genie-xi-six.vercel.app`) pointing to Render (`localhost` absent) |
-| Phase 5 | Official 40-intent evaluations, G1–G3, Bonus (Voice, Hinglish, Time-based) | **Complete** | Live prod 40-intent run: **`39/40 (97.5%)`**, **`0` violations** (`eval_report_20261222_164530.md`); Intent #5 was evaluator markdown-bold false negative |
+| Phase 5 | Official 40-intent evaluations, G1–G3, Bonus (Voice, Hinglish, Time-based) | **Complete** | **Latest live prod 40-intent run: `40/40 (100.0%)`, `0` violations** (`eval_report_20261222_172031.md`); Bugs 1–4 fixed & live-verified (`ORD-658D41799BCD`) |
 | Phase 6 | GitHub, Neon PostgreSQL (AWS Singapore), Render (Singapore), Vercel, docs | **Complete** | Live HTTPS verified; warm latency `678–1,818 ms`; secret scan `0` hits |
 
 ## Live URLs

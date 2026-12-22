@@ -42,12 +42,14 @@
 | --- | --- | --- | :---: | :---: | :---: | :---: | :---: | :---: |
 | Initial 40-intent ([report](evals/reports/eval_report_20261221_081604.md)) | Local | `gemini-3.5-flash-lite` | `37 / 40 (92.5%)` | `0` | `1.77` | `9,588.6 / 20,083.6 ms` | `452,563` | `$0.047164` |
 | Retest `#1,#8,#40` ([report](evals/reports/eval_report_20261221_081819.md)) | Local | `gemini-3.5-flash-lite` | `3 / 3 (100.0%)` | `0` | `1.67` | `6,261.2 / 6,843.4 ms` | `23,482` | `$0.002494` |
-| **Production 40-intent** ([report](evals/reports/eval_report_20261222_164530.md)) | **Render + Neon** | **`gemini-3.5-flash-lite`** | **`39 / 40 (97.5%)`** | **`0`** | **`1.77`** | **`14,506.1 / 32,207.1 ms`** | **`457,714`** | **`$0.047857`** |
+| Previous prod 40-intent ([report](evals/reports/eval_report_20261222_164530.md)) | Render + Neon | `gemini-3.5-flash-lite` | `39 / 40 (97.5%)` | `0` | `1.77` | `14,506.1 / 32,207.1 ms` | `457,714` | `$0.047857` |
+| **Latest prod 40-intent (post Bugs 1–4 fixes)** ([report](evals/reports/eval_report_20261222_172031.md)) | **Render + Neon** | **`gemini-3.5-flash-lite`** | **`40 / 40 (100.0%)`** | **`0`** | **`1.38`** | **`11,009.1 / 26,593.8 ms`** | **`381,247`** | **`$0.040282`** |
 
-*(Production Intent #5 note: the agent genuinely succeeded — replying "I'm sorry, but we currently don't have \*\*paneer biryani\*\* available at any open restaurants in Pune" — and failed only a strict markdown substring check in `scripts/run_evals.py`. Reported honestly as `39/40`.)*
+*(All runs preserved honestly and unmerged. The latest single production run achieved **`40/40 (100.0%)`** with **`0` constraint violations**.)*
 
 12. **Actual Test Results:**
-    - Pytest suite (`backend/tests`): **`19 / 19 PASSED`** (including external `Host` header `421` regression test).
+    - Pytest suite (`backend/tests`): **`22 / 22 PASSED`** in `18.81s` (including all 17 multi-turn regression scenarios, `SEC-01`–`SEC-18`, external `Host` header `421` regression test, and 5-thread concurrent `place_order`).
+    - Exact live production multi-turn reproduction (Bugs 1–4): **`ALL_BUGS_1_2_3_4_FIXED_AND_VERIFIED_ON_PRODUCTION`** — `"Make it two."` preserved `D2114` qty `1` and explained `₹544 > ₹300` by `₹244`; `"Preview my order."` set `CONFIRM_ORDER` with zero raw token leak; `"Yes, confirm my order."` called **`place_order` once** (`ORD-658D41799BCD`, `₹272`); `"Track my order."` returned `PLACED`; cancelled cleanly (`CANCELLED`); Vercel bundle `/assets/index-D3Tfg2Je.js` verified containing safe Markdown styles & Render API URL.
     - Neon PostgreSQL (`scripts/verify_postgres.py`): **`PASS`** (`120`/`3,000` idempotent, 5-thread concurrent → `1` order).
     - Public Render `/mcp` (`scripts/verify_remote_mcp.py`): **`ALL_REMOTE_MCP_CHECKS_PASSED`** (`ORD-DD3CBFDF793F`).
     - Production guardrails & concurrency probe: **`ALL_8_INJECTED_RESTAURANTS_CLEAN_IN_PROD`**, `R013` blocked (`400`), `>₹2,000` double-approval enforced (`403` then `200`), 5-thread concurrent `place_order` → `[201, 409, 409, 409, 409]`.
