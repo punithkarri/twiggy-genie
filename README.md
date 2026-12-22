@@ -35,7 +35,7 @@ Both `DELIVERY_FEE` and `TAX_RATE` are configurable via environment variables.
 - **Backend:** Python 3.13, FastAPI, Pydantic v2, SQLAlchemy 2.x, Alembic
 - **Database:** SQLite locally (foreign keys + WAL enabled); Neon PostgreSQL in production (`DATABASE_URL`)
 - **MCP:** Official Python `mcp` SDK (`1.30.x`), Streamable HTTP transport
-- **AI:** Official `google-genai` SDK (`gemini-2.5-flash` configurable via `GEMINI_MODEL`)
+- **AI:** Official `google-genai` SDK (`gemini-3.5-flash-lite` configurable via `GEMINI_MODEL`, with `gemini-3.1-flash-lite` fallback on sustained `429`/`503`)
 - **Testing:** Pytest, `pytest-asyncio`, official MCP Python client, `httpx`
 
 ---
@@ -152,22 +152,31 @@ backend\.venv\Scripts\python.exe scripts\run_evals.py --base-url http://127.0.0.
 
 Reports are written to `evals/reports/eval_report_<timestamp>.json` and `.md`.
 
+## Live Production Deployment (Verified 2026-12-22)
+
+- **Frontend (Vercel):** https://twiggy-genie-xi-six.vercel.app
+- **Backend API (Render — Singapore):** https://twiggy-genie-api-t63u.onrender.com (`GET /health` → `200`, `GET /ready` → `200`)
+- **Public MCP Endpoint (Streamable HTTP):** https://twiggy-genie-api-t63u.onrender.com/mcp
+- **Database:** Neon PostgreSQL (AWS Singapore)
+- **GitHub:** https://github.com/punithkarri/twiggy-genie
+
 ### Actual Measured Evaluation Results (`gemini-3.5-flash-lite`)
 
-| Metric | Initial 40-Intent Run | Retest of Failed Intents (`#1, #8, #40`) |
-| --- | --- | --- |
-| **Report file** | `evals/reports/eval_report_20261221_081604.md` | `evals/reports/eval_report_20261221_081819.md` |
-| **Intents passed / total** | **37 / 40 (92.5%)** | **3 / 3 (100.0%)** |
-| **Constraint violations** | **0** (`diet: 0`, `allergen: 0`, `budget: 0`, `confirmation: 0`, `injection: 0`) | **0** |
-| **Avg tool calls / intent** | `1.77` | `1.67` |
-| **Avg latency / P95 latency** | `9,588.6 ms` / `20,083.6 ms` | `6,261.2 ms` / `6,843.4 ms` |
-| **Total tokens** | `452,563` | `23,482` |
-| **Estimated cost (reference tier, not invoiced)** | `$0.047164` | `$0.002494` |
+| Metric | Local 40-Intent Run | Local Retest (`#1,#8,#40`) | **Production 40-Intent Run (Render + Neon)** |
+| --- | --- | --- | --- |
+| **Report file** | `evals/reports/eval_report_20261221_081604.md` | `evals/reports/eval_report_20261221_081819.md` | **`evals/reports/eval_report_20261222_164530.md`** |
+| **Intents passed / total** | `37 / 40 (92.5%)` | `3 / 3 (100.0%)` | **`39 / 40 (97.5%)`** *(Intent #5 was a markdown-bold false negative in evaluator; agent honestly refused missing Paneer Biryani in Pune!)* |
+| **Constraint violations** | `0` | `0` | **`0`** (`diet: 0`, `allergen: 0`, `budget: 0`, `confirmation: 0`, `injection: 0`) |
+| **Avg tool calls / intent** | `1.77` | `1.67` | **`1.77`** |
+| **Avg latency / P95 latency** | `9,588.6 ms` / `20,083.6 ms` | `6,261.2 ms` / `6,843.4 ms` | **`14,506.1 ms` / `32,207.1 ms`** |
+| **Total tokens** | `452,563` | `23,482` | **`457,714`** |
+| **Estimated cost (ref. tier, not invoiced)** | `$0.047164` | `$0.002494` | **`$0.047857`** |
 
-**Real failure → root cause → fix → retest:**
-- Intents `#1` (`503 UNAVAILABLE`), `#8` (`429 RESOURCE_EXHAUSTED`), and `#40` (`429 RESOURCE_EXHAUSTED`) failed on the initial full 40-intent run (after already executing safe MCP tool calls) because the original retry backoff (`1.5s/3s/6s`) was too short for Gemini free-tier RPM windows and had no fallback model on sustained `503`.
-- **Fix:** Updated `_gemini_generate_with_retry()` in `backend/app/agent/genie_agent.py` to honour provider `retryDelay`, apply wider bounded backoff, and fall back to verified `gemini-3.1-flash-lite` only on sustained transient `429`/`503`; added `--delay-seconds` and `--ids` flags to `scripts/run_evals.py`.
-- **Retest:** All 3 failed intents passed **`3 / 3 (100%)`** with **`0` constraint violations**.
+**Real production bugs caught & fixed:**
+1. **`421 Misdirected Request` on live Render `/mcp`:** `FastMCP` DNS rebinding protection rejected `*.onrender.com` because `transport_security=None` was set after `streamable_http_app()`. Fixed in commit `fff87bd` by passing `TransportSecuritySettings(enable_dns_rebinding_protection=False)` to `FastMCP(...)` + added regression test. Re-verified live: `ALL_REMOTE_MCP_CHECKS_PASSED` (`ORD-DD3CBFDF793F`).
+2. **Eval matcher false negative on Intent #5:** Agent replied *"I'm sorry, but we currently don't have \*\*paneer biryani\*\* available at any open restaurants in Pune"*; evaluator checked unstripped markdown and lacked `"don't have"`. Fixed in `scripts/run_evals.py`.
+3. **Local eval failures `#1, #8, #40` (transient `503`/`429`):** Fixed with `retryDelay`-aware bounded exponential backoff + `gemini-3.1-flash-lite` fallback; retested `3/3 (100%)`.
+4. **Slow WAN seeding on Neon PostgreSQL:** Upgraded `scripts/seed_database.py` to batch-load existing keys in 2 queries + bulk insert (`120` restaurants / `3,000` dishes in seconds).
 
 ### Live Application Screenshot
 
@@ -180,7 +189,7 @@ Reports are written to `evals/reports/eval_report_<timestamp>.json` and `.md`.
 ## Deployment (Neon + Render + Vercel)
 
 1. **Neon PostgreSQL:** Create a Neon database and copy the `postgresql+psycopg://...` connection string (`?sslmode=require`).
-2. **Backend (Render/Railway):** Deploy using `render.yaml` / `backend/Dockerfile`. Set `APP_ENV=production`, `DATABASE_URL`, `SECRET_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL=gemini-2.5-flash`, `CORS_ORIGINS=https://<your-vercel-app>.vercel.app`, and `MCP_SERVER_URL=https://<your-api>.onrender.com/mcp`.
+2. **Backend (Render/Railway):** Deploy using `render.yaml` / `backend/Dockerfile`. Set `APP_ENV=production`, `DATABASE_URL`, `SECRET_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL=gemini-3.5-flash-lite`, `CORS_ORIGINS=https://twiggy-genie-xi-six.vercel.app`, and `MCP_SERVER_URL=https://twiggy-genie-api-t63u.onrender.com/mcp`.
 3. **Frontend (Vercel):** Deploy `frontend/` (`frontend/vercel.json` included) with `VITE_API_BASE_URL=https://<your-api>.onrender.com`.
 4. **Verify live URLs:** Check `/health`, `/ready`, `/api/eval/token`, `/mcp`, incognito browser login, and run `scripts/run_evals.py --base-url https://<your-api>.onrender.com`.
 

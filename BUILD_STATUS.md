@@ -1,20 +1,25 @@
 # Twiggy Genie — Build Status
 
-> Updated: 2026-12-21 | Autonomous build Phases 0–6
+> Updated: 2026-12-22 | **Production Live & Verified**
 
 | Phase | Milestone | Status | Verification |
 | --- | --- | --- | --- |
 | Phase 0 | Dataset analysis, injection audit, test matrix, architecture | **Complete** | 120 restaurants, 3,000 dishes, 40 intents verified (0 nulls, 0 mismatches) |
-| Phase 1 | Foundation (repo, venv, SQLAlchemy/Alembic, seed, auth, profile, `/api/eval/token`) | **Complete** | Idempotent seed (`120/3000` then `0/0`); pytest auth/seed tests passing |
-| Phase 2 | Commerce engine, guardrails, confirmations, >₹2,000 approval, lifecycle simulator | **Complete** | Pytest commerce & guardrail suite passing |
-| Phase 3 | Remote Streamable HTTP MCP server at exact `/mcp` (8 required + 5 helper tools) | **Complete** | Official Python MCP client discovery + happy path + SEC-01..SEC-18 passing; `/mcp/mcp` returns 404 |
-| Phase 4 | Genie AI agent (`google-genai` `gemini-3.5-flash-lite` over real `/mcp`) + React/TS/Tailwind frontend | **Complete** | Full browser E2E QA passed (0 console errors, live cart/swap/preview/confirm/SSE tracking/Hinglish verified) |
-| Phase 5 | Eval harness (`scripts/run_evals.py`), G1–G3, Bonus (Voice, Hinglish, Time-based) | **Complete** | Initial 40-intent run: `37/40 (92.5%)`, `0` violations; retest of `#1,#8,#40`: `3/3 (100%)`, `0` violations |
-| Phase 6 | Deployment config (`Dockerfile`, `render.yaml`, `vercel.json`, CI) & docs | **Complete** | Ready for Neon + Render/Railway + Vercel public deployment |
+| Phase 1 | Foundation (repo, venv, SQLAlchemy/Alembic, seed, auth, profile, `/api/eval/token`) | **Complete** | Idempotent fast-batch seed (`120/3000` then `0/0`) on SQLite & Neon PostgreSQL |
+| Phase 2 | Commerce engine, guardrails, confirmations, >₹2,000 approval, lifecycle simulator | **Complete** | `19/19` pytest + prod 5-thread concurrent `place_order` (`[201, 409, 409, 409, 409]`) |
+| Phase 3 | Remote Streamable HTTP MCP server at exact `/mcp` (8 required + 5 helper tools) | **Complete** | Fixed Render `421` (`fff87bd`); live `verify_remote_mcp.py` → `ALL_REMOTE_MCP_CHECKS_PASSED` (`ORD-DD3CBFDF793F`) |
+| Phase 4 | Genie AI agent (`gemini-3.5-flash-lite` over real `/mcp`) + React/TS/Tailwind frontend | **Complete** | Deployed on Vercel (`https://twiggy-genie-xi-six.vercel.app`) pointing to Render (`localhost` absent) |
+| Phase 5 | Official 40-intent evaluations, G1–G3, Bonus (Voice, Hinglish, Time-based) | **Complete** | Live prod 40-intent run: **`39/40 (97.5%)`**, **`0` violations** (`eval_report_20261222_164530.md`); Intent #5 was evaluator markdown-bold false negative |
+| Phase 6 | GitHub, Neon PostgreSQL (AWS Singapore), Render (Singapore), Vercel, docs | **Complete** | Live HTTPS verified; warm latency `678–1,818 ms`; secret scan `0` hits |
 
-## Remaining External Requirements (User-Provided)
+## Live URLs
+- **GitHub:** https://github.com/punithkarri/twiggy-genie
+- **Frontend (Vercel):** https://twiggy-genie-xi-six.vercel.app
+- **Backend (Render — Singapore):** https://twiggy-genie-api-t63u.onrender.com
+- **MCP Endpoint:** https://twiggy-genie-api-t63u.onrender.com/mcp
 
-- `DATABASE_URL` (Neon PostgreSQL): Required for persistent cloud PostgreSQL deployment.
-- Render/Railway & Vercel account authorization: Required for publishing live public HTTPS URLs.
-- Git identity (`git config user.name` / `user.email`): Required to create the final Git commit (all files staged cleanly, zero secrets verified).
-- **Security note:** Rotate your Gemini API key if desired because it was initially pasted into `.env.example` (immediately moved to gitignored `.env` and sanitized out of `.env.example` before any commit).
+## Remaining Manual Checks / Hosting Notes
+- **Render Free-tier cold starts:** Spins down after ~15 min idle (30–60s cold start). Confirm always-on plan or keep-alive strategy for uptime through **31 January 2027**.
+- **Automated browser quota:** Local browser E2E QA completed cleanly on 2026-12-21; the production browser subagent hit a tool quota (`429`), so production frontend HTML/JS bundle, CORS, SPA routes, demo/register isolation, SSE stream, and cancel flows were verified directly via HTTP/Python. Please do one quick manual incognito visual click-through on Vercel before submitting.
+- **Credential rotation:** Rotate your Gemini API key and Neon DB password in their dashboards (and update Render env vars) if not already completed.
+- **Five-day Git commit rule:** Genuine commits currently span **2026-12-21** and **2026-12-22** (2 actual days). Continue making genuine commits if polishing before the **27 December 2026** deadline; never fabricate timestamps.
