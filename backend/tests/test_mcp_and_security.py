@@ -121,6 +121,29 @@ def test_sec_01_02_mcp_requires_valid_bearer_token(live_server_url):
     )
     assert r_double.status_code == 404
 
+    # Verify external production Host header does NOT trigger 421 Misdirected Request
+    tok_host = _eval_tok(live_server_url)
+    r_ext_host = httpx.post(
+        mcp_url,
+        headers={
+            "Authorization": f"Bearer {tok_host}",
+            "Host": "twiggy-genie-api-t63u.onrender.com",
+            "Accept": "application/json, text/event-stream",
+            "Content-Type": "application/json",
+        },
+        json={
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2025-11-25",
+                "capabilities": {},
+                "clientInfo": {"name": "host-header-test", "version": "1.0"},
+            },
+        },
+    )
+    assert r_ext_host.status_code == 200, f"Expected 200 with external Host header, got {r_ext_host.status_code}: {r_ext_host.text}"
+
 
 @pytest.mark.asyncio
 async def test_mcp_official_client_discovery_and_happy_path(live_server_url):

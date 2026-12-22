@@ -15,6 +15,7 @@ from decimal import Decimal
 from typing import Any, Literal
 
 from mcp.server.fastmcp import FastMCP
+from mcp.server.transport_security import TransportSecuritySettings
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
@@ -30,7 +31,8 @@ _current_user_id: contextvars.ContextVar[str | None] = contextvars.ContextVar(
 )
 
 # Mount FastMCP at /mcp with streamable_http_path="/" so the final endpoint is EXACTLY /mcp
-# (NOT /mcp/mcp!). Also disable DNS rebinding host restriction so deployed domains work cleanly.
+# (NOT /mcp/mcp!). Disable DNS rebinding host restriction BEFORE building the ASGI app so
+# reverse-proxied production domains (e.g., *.onrender.com) do not return 421 Misdirected Request.
 mcp = FastMCP(
     name="Twiggy Genie MCP",
     instructions=(
@@ -43,6 +45,7 @@ mcp = FastMCP(
     stateless_http=True,
     json_response=True,
     streamable_http_path="/",
+    transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
 )
 
 
@@ -455,11 +458,6 @@ class MCPBearerAuthMiddleware:
 def get_mcp_asgi_app() -> ASGIApp:
     """Return the Bearer-authenticated FastMCP Streamable HTTP ASGI application."""
     raw_app = mcp.streamable_http_app()
-    # Relax DNS rebinding check for cloud deployment hostnames (auth middleware protects access).
-    try:
-        mcp.settings.transport_security = None
-    except Exception:
-        pass
     return MCPBearerAuthMiddleware(raw_app)
 
 
