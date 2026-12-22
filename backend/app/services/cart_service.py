@@ -374,8 +374,47 @@ def update_cart_item(
         if not dish or not rest:
             raise DomainError("DISH_NOT_FOUND", f"Dish '{dish_id}' no longer exists.", status_code=404)
         validate_dish_safety(dish, rest, profile)
+        old_qty = ci.quantity
+        unit_price = money(dish.price)
+        if quantity > old_qty:
+            active_budget = effective_budget_for_cart(cart, profile)
+            if active_budget is not None:
+                # Compute exact projected total across the whole cart before mutating anything
+                other_rows = db.execute(
+                    select(CartItem, Dish)
+                    .join(Dish, CartItem.dish_id == Dish.id)
+                    .where(CartItem.cart_id == cart.id, CartItem.dish_id != target_dish_id)
+                ).all()
+                other_sub = sum((money(d.price) * item.quantity for item, d in other_rows), Decimal("0.00"))
+                proj_sub, proj_del, proj_tax = compute_totals(other_sub + (unit_price * quantity))
+                proj_total = money(proj_sub + proj_del + proj_tax)
+                if proj_total > active_budget:
+                    exceeded = money(proj_total - active_budget)
+                    raise DomainError(
+                        "BUDGET_EXCEEDED",
+                        (
+                            f"Updating '{dish.name}' ({dish.id}) from {old_qty} to {quantity} "
+                            f"would bring the total to ₹{proj_total:.2f} "
+                            f"({quantity} × ₹{unit_price:.2f} for this item), which exceeds your "
+                            f"active budget of ₹{active_budget:.2f} by ₹{exceeded:.2f}. "
+                            f"Your existing cart was kept unchanged."
+                        ),
+                        status_code=400,
+                        details={
+                            "dish_id": dish.id,
+                            "dish_name": dish.name,
+                            "restaurant_id": rest.id,
+                            "current_quantity": old_qty,
+                            "requested_quantity": quantity,
+                            "unit_price": float(unit_price),
+                            "projected_total": float(proj_total),
+                            "active_budget": float(active_budget),
+                            "exceeded_by": float(exceeded),
+                            "cart_preserved": True,
+                        },
+                    )
         ci.quantity = quantity
-        ci.unit_price_snapshot = money(dish.price)
+        ci.unit_price_snapshot = unit_price
 
     cart.version += 1
     invalidate_pending_confirmations(db, cart)

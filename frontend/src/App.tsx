@@ -702,9 +702,39 @@ export default function App() {
                             {m.tool_calls && m.tool_calls.length > 0 && (
                               <ToolTracePanel traces={m.tool_calls} />
                             )}
-                            <div className="rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-800 shadow-sm prose prose-sm max-w-none">
+                            <div className="rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-800 shadow-sm space-y-2 leading-relaxed">
                               {m.content ? (
-                                <ReactMarkdown>{m.content}</ReactMarkdown>
+                                <ReactMarkdown
+                                  components={{
+                                    h1: ({ children }) => <h1 className="text-base font-extrabold text-neutral-900 mt-2 mb-1">{children}</h1>,
+                                    h2: ({ children }) => <h2 className="text-sm font-bold text-neutral-900 mt-2 mb-1">{children}</h2>,
+                                    h3: ({ children }) => <h3 className="text-sm font-semibold text-neutral-900 mt-1.5 mb-0.5">{children}</h3>,
+                                    p: ({ children }) => <p className="mb-1.5 last:mb-0 whitespace-pre-wrap">{children}</p>,
+                                    ul: ({ children }) => <ul className="list-disc pl-5 my-1.5 space-y-1">{children}</ul>,
+                                    ol: ({ children }) => <ol className="list-decimal pl-5 my-1.5 space-y-1">{children}</ol>,
+                                    li: ({ children }) => <li className="leading-snug">{children}</li>,
+                                    strong: ({ children }) => <strong className="font-bold text-neutral-900">{children}</strong>,
+                                    em: ({ children }) => <em className="italic text-neutral-700">{children}</em>,
+                                    code: ({ children }) => (
+                                      <code className="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-xs text-brand-700">
+                                        {children}
+                                      </code>
+                                    ),
+                                    pre: ({ children }) => (
+                                      <pre className="overflow-x-auto rounded-xl bg-neutral-900 p-3 text-xs text-neutral-100 my-2">
+                                        {children}
+                                      </pre>
+                                    ),
+                                    blockquote: ({ children }) => (
+                                      <blockquote className="border-l-4 border-brand-300 bg-brand-50/50 pl-3 py-1 my-2 text-neutral-700 italic">
+                                        {children}
+                                      </blockquote>
+                                    ),
+                                    hr: () => <hr className="my-2 border-neutral-200" />,
+                                  }}
+                                >
+                                  {m.content}
+                                </ReactMarkdown>
                               ) : m.streaming ? (
                                 <span className="text-neutral-400 animate-pulse">
                                   Genie is thinking...
