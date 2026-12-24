@@ -1,7 +1,7 @@
 # Twiggy Genie — Requirements Tracker
 
 Official evaluation rubric target: **100 core points + up to 30 bonus points**.  
-Updated: 2026-12-24 (Final Competition Submission Audit).
+Updated: 2026-12-25 (Day 4 Final Submission Preparation).
 
 | Req ID | Category (Max Pts) | Requirement | Status | Source Files | Test Coverage | Test Result | Deployment Verified | Remaining Issues |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -34,9 +34,9 @@ Updated: 2026-12-24 (Final Competition Submission Audit).
 | `ENG-1` | Engineering (10) | Clean modular architecture, React+TS+Tailwind UI, safe Markdown, SSE tool trace | Done | `backend/app/`, `frontend/src/` | `npm run build`, `npm audit --omit=dev` | PASS (0 errors, 0 vulns) | Yes (Vercel) | Manual incognito visual check pending |
 | `ENG-2` | Engineering (10) | README, ARCHITECTURE, AI_USAGE_LOG, INTERVIEW_GUIDE, FINAL_SUBMISSION, CI workflow | Done | Root docs + `.github/workflows/ci.yml` | Audited `2026-12-24` | Complete | N/A | Check GitHub Actions tab manually |
 | `ENG-3` | Engineering (10) | Production deployment live (`Dockerfile`, `render.yaml`, `vercel.json`) | Done | `backend/Dockerfile`, `render.yaml`, `frontend/vercel.json` | `/health`, `/ready`, CORS, `/mcp`, Vercel `200` | PASS | Yes (Neon + Render + Vercel) | Render free-tier cold start disclosure |
-| `ENG-4` | Engineering (—) | Genuine Git commits across ≥5 distinct calendar days | In Progress | Git history (`main`) | `git log` inspection | `3/5` days after `2026-12-24` commit (Dec 21, 22, 24) | N/A | 2 more genuine commit days needed (Dec 25 & Dec 26/27) |
-| `G1` | Good-to-Have | Real SSE model streaming + live tool trace panel | Done | `routes.py`, `ToolTracePanel.tsx` | Live SSE + UI | PASS | Yes (Render + Vercel) | — |
-| `G2` | Good-to-Have | Per-user preference memory (safety-filtered) | Done | `UserPreferenceMemory`, `order_service.py` | Wired into `place_order` & `/api/recommendations` | Implemented | Yes (Render) | Add dedicated allergy-change unit test (good Dec 25 task) |
+| `ENG-4` | Engineering (—) | Genuine Git commits across ≥5 distinct calendar days | In Progress | Git history (`main`) | `git log` inspection | `4/5` days after `2026-12-25` push (Dec 21, 22, 24, 25) | N/A | 1 more genuine commit day needed (Dec 26) |
+| `G1` | Good-to-Have | Real SSE model streaming + live tool trace panel | Done | `routes.py`, `ToolTracePanel.tsx` | Live SSE + browser QA | PASS | Yes (Render + Vercel) | — |
+| `G2` | Good-to-Have | Per-user preference memory (safety-filtered) | Done | `UserPreferenceMemory`, `order_service.py` | `test_preference_memory_respects_updated_diet_and_allergens` | PASS (`24/24` pytest) | Yes (Render) | — |
 | `G3` | Good-to-Have | Live SSE order tracking updates | Done | `/api/orders/{id}/stream`, `OrdersPage.tsx` | Build + SSE verified | PASS | Yes (Render + Vercel) | — |
 | `B1` | Bonus (≤30) | Voice ordering (STT/TTS with graceful fallback) | Done | `frontend/src/App.tsx` | Build verified | Implemented | Yes (Vercel) | Manual browser mic test pending |
 | `B2` | Bonus (≤30) | Hinglish ordering prompts & system support | Done | `genie_agent.py`, `App.tsx` | Local browser QA + prod eval | PASS | Yes (Render + Vercel) | — |

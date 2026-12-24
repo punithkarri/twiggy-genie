@@ -16,6 +16,7 @@ from mcp.client.streamable_http import streamablehttp_client
 from app.agent.genie_agent import (
     _CONF_TOKEN_MASK_RE,
     _build_meaningful_fallback,
+    _fix_empty_timeline_heading,
     _is_explicit_confirmation,
     _user_authorized_clear_or_replace,
 )
@@ -126,6 +127,30 @@ def test_clear_or_replace_consent_guard_and_fallback_and_masking():
     masked = _CONF_TOKEN_MASK_RE.sub("[confirmation ready]", "Token conf_AbCdEfGhIjKlMnOpQrStUvWx is ready")
     assert "conf_AbCdEf" not in masked
     assert "[confirmation ready]" in masked
+
+
+def test_empty_timeline_heading_fix():
+    raw = "Here is your order status (`ORD-TEST`):\n\n**Timeline:**\n"
+    traces = [
+        {
+            "name": "track_order",
+            "ok": True,
+            "result_data": {
+                "events": [
+                    {"status": "PLACED", "note": "Order placed successfully.", "occurred_at": "2026-12-25T06:00:00+00:00"},
+                    {"status": "ACCEPTED", "note": "Restaurant accepted your order.", "occurred_at": "2026-12-25T06:01:00+00:00"},
+                ]
+            },
+        }
+    ]
+    fixed = _fix_empty_timeline_heading(raw, traces)
+    assert "- **Placed**" in fixed
+    assert "Order placed successfully." in fixed
+    assert "- **Accepted**" in fixed
+
+    # When no events exist, strip dangling empty heading instead of rendering a blank section
+    stripped = _fix_empty_timeline_heading(raw, [{"name": "track_order", "ok": True, "result_data": {"events": []}}])
+    assert "Timeline:" not in stripped
 
 
 @pytest.mark.asyncio

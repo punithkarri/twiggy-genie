@@ -258,3 +258,57 @@ def test_order_lifecycle_progression_and_cancellation_eligibility(client):
     # Cannot cancel after DELIVERED
     bad_cancel = client.post(f"/api/orders/{order2_id}/cancel", headers=auth_headers(tok), json={})
     assert bad_cancel.status_code == 409
+
+
+def test_preference_memory_respects_updated_diet_and_allergens(client):
+    """G2 regression test: historical orders MUST be re-filtered when diet or allergens change."""
+    tok = create_eval_token(client, diet="nonveg", allergens=[], city="Bengaluru", budget=2000)
+
+    # 1. Pick three distinct open-restaurant dishes: nonveg, veg+peanut, and jain-friendly allergen-free
+    nonveg_dish, _ = _find_dish_id(veg_type="nonveg")
+    peanut_dish, _ = _find_dish_id(veg_type="veg", has_allergen="peanut")
+    jain_safe_dish, _ = _find_dish_id(veg_type="veg", jain=True, no_allergen="peanut")
+
+    # Place separate orders so all three enter UserPreferenceMemory
+    for dish_id in (nonveg_dish, peanut_dish, jain_safe_dish):
+        add_r = client.post("/api/cart/items", headers=auth_headers(tok), json={"dish_id": dish_id, "quantity": 1, "replace_cart": True})
+        assert add_r.status_code == 200, add_r.text
+        prev_r = client.post("/api/orders/preview", headers=auth_headers(tok), json={})
+        assert prev_r.status_code == 200, prev_r.text
+        cid = prev_r.json()["confirmation_id"]
+        if prev_r.json().get("requires_high_value_approval"):
+            client.post(f"/api/orders/confirm-high-value/{cid}", headers=auth_headers(tok))
+        place_r = client.post("/api/orders", headers=auth_headers(tok), json={"confirmation_id": cid})
+        assert place_r.status_code == 201, place_r.text
+
+    # Initially (nonveg, no allergens), all three dishes appear in recommendations
+    rec_all = client.get("/api/recommendations", headers=auth_headers(tok))
+    assert rec_all.status_code == 200
+    fav_ids_initial = {f["dish_id"] for f in rec_all.json()["favorites"]}
+    assert {nonveg_dish, peanut_dish, jain_safe_dish}.issubset(fav_ids_initial)
+
+    # 2. Switch profile to veg + peanut allergy -> nonveg & peanut dishes MUST vanish immediately
+    upd_veg = client.put(
+        "/api/profile",
+        headers=auth_headers(tok),
+        json={"diet": "veg", "allergens": ["peanuts"]},
+    )
+    assert upd_veg.status_code == 200, upd_veg.text
+    rec_veg = client.get("/api/recommendations", headers=auth_headers(tok)).json()
+    fav_ids_veg = {f["dish_id"] for f in rec_veg["favorites"]}
+    assert nonveg_dish not in fav_ids_veg
+    assert peanut_dish not in fav_ids_veg
+    assert jain_safe_dish in fav_ids_veg
+
+    # 3. Switch profile to jain -> only Jain-safe dish remains
+    upd_jain = client.put(
+        "/api/profile",
+        headers=auth_headers(tok),
+        json={"diet": "jain", "allergens": ["peanuts"]},
+    )
+    assert upd_jain.status_code == 200, upd_jain.text
+    rec_jain = client.get("/api/recommendations", headers=auth_headers(tok)).json()
+    fav_ids_jain = {f["dish_id"] for f in rec_jain["favorites"]}
+    assert nonveg_dish not in fav_ids_jain
+    assert peanut_dish not in fav_ids_jain
+    assert jain_safe_dish in fav_ids_jain

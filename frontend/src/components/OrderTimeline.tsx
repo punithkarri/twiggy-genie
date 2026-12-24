@@ -67,37 +67,75 @@ export function OrderTimeline({
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-5 gap-2">
-          {STAGES.map((stage, idx) => {
-            const done = idx <= activeIdx;
-            const current = idx === activeIdx;
-            const Icon = stage.icon || Circle;
-            const ev = eventMap.get(stage.key);
-            return (
-              <div key={stage.key} className="flex flex-col items-center text-center gap-1.5">
-                <div
-                  className={`flex h-9 w-9 items-center justify-center rounded-full border-2 transition-all ${
-                    done
-                      ? current
-                        ? 'border-brand-500 bg-brand-500 text-white ring-4 ring-brand-100'
-                        : 'border-emerald-500 bg-emerald-500 text-white'
-                      : 'border-neutral-200 bg-neutral-50 text-neutral-400'
-                  }`}
-                >
-                  <Icon className="h-4 w-4" />
+        <>
+          {/* Mobile vertical timeline (prevents label overlap on narrow screens) */}
+          <div className="space-y-3 sm:hidden">
+            {STAGES.map((stage, idx) => {
+              const done = idx <= activeIdx;
+              const current = idx === activeIdx;
+              const Icon = stage.icon || Circle;
+              const ev = eventMap.get(stage.key);
+              return (
+                <div key={stage.key} className="flex items-center gap-3">
+                  <div
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 transition-all ${
+                      done
+                        ? current
+                          ? 'border-brand-500 bg-brand-500 text-white ring-4 ring-brand-100'
+                          : 'border-emerald-500 bg-emerald-500 text-white'
+                        : 'border-neutral-200 bg-neutral-50 text-neutral-400'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                  </div>
+                  <div className="min-w-0 flex-1 flex items-center justify-between gap-2">
+                    <span className={`text-xs font-semibold ${done ? 'text-neutral-900' : 'text-neutral-400'}`}>
+                      {stage.label}
+                    </span>
+                    {ev && (
+                      <span className="shrink-0 text-[10px] text-neutral-500">
+                        {new Date(ev.occurred_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                      </span>
+                    )}
+                  </div>
                 </div>
-                <span className={`text-[11px] font-semibold ${done ? 'text-neutral-900' : 'text-neutral-400'}`}>
-                  {stage.label}
-                </span>
-                {ev && (
-                  <span className="text-[10px] text-neutral-500">
-                    {new Date(ev.occurred_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+              );
+            })}
+          </div>
+
+          {/* Desktop / tablet 5-column horizontal stepper */}
+          <div className="hidden sm:grid sm:grid-cols-5 gap-2">
+            {STAGES.map((stage, idx) => {
+              const done = idx <= activeIdx;
+              const current = idx === activeIdx;
+              const Icon = stage.icon || Circle;
+              const ev = eventMap.get(stage.key);
+              return (
+                <div key={stage.key} className="flex flex-col items-center text-center gap-1.5 min-w-0">
+                  <div
+                    className={`flex h-9 w-9 items-center justify-center rounded-full border-2 transition-all ${
+                      done
+                        ? current
+                          ? 'border-brand-500 bg-brand-500 text-white ring-4 ring-brand-100'
+                          : 'border-emerald-500 bg-emerald-500 text-white'
+                        : 'border-neutral-200 bg-neutral-50 text-neutral-400'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <span className={`text-[11px] font-semibold leading-tight break-words ${done ? 'text-neutral-900' : 'text-neutral-400'}`}>
+                    {stage.label}
                   </span>
-                )}
-              </div>
-            );
-          })}
-        </div>
+                  {ev && (
+                    <span className="text-[10px] text-neutral-500">
+                      {new Date(ev.occurred_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </>
       )}
 
       <div className="rounded-xl bg-neutral-50 p-3 space-y-1 text-xs">
