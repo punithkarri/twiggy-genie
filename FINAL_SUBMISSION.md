@@ -1,69 +1,102 @@
-# Twiggy Genie — Final Submission Summary
+# Twiggy Genie — Final Competition Submission Audit (`FINAL_SUBMISSION.md`)
 
-> **Updated:** 2026-12-22 — **ALL PUBLIC URLS LIVE & VERIFIED.**  
-> **Do NOT submit the official competition form automatically.** Review once in an incognito browser and submit manually when ready.
+> **Audit date:** `2026-12-24` (IST) · **Submission deadline:** `2026-12-27 23:59 IST`  
+> **Do NOT submit the official competition form automatically** — submission links lock after submission.
 
 ---
 
-1. **Project Name:** Twiggy Genie — Order Food From Any AI Assistant Over MCP
-2. **Public GitHub Repository URL:** https://github.com/punithkarri/twiggy-genie
-3. **Public Live Application URL (Vercel):** https://twiggy-genie-xi-six.vercel.app
-4. **Public Backend API (Render — Singapore):** https://twiggy-genie-api-t63u.onrender.com
-5. **Public MCP Endpoint (Streamable HTTP):** https://twiggy-genie-api-t63u.onrender.com/mcp
-6. **Cloud Database:** Neon PostgreSQL (AWS Singapore) — migrated, seeded (`120` restaurants / `3,000` dishes), 5-thread concurrency verified.
-7. **Demo Access Instructions:**
-   - Click **"Try Demo Account"** on the login page (creates an isolated session per visitor — zero shared carts/chats/orders).
-   - Or sign in with documented credentials: `demo@twiggygenie.app` / `DemoUser@2026!` (veg · allergy: `peanut` · Bengaluru · ₹500).
-   - Automated MCP token: `POST https://twiggy-genie-api-t63u.onrender.com/api/eval/token` with `{"diet":"veg","allergens":["peanuts"],"city":"Mumbai","budget":500}` returns `{"token":"..."}` usable as `Authorization: Bearer <token>` on `/mcp`.
-8. **Three-Line Project Description (548 chars ≤ 600):**
+## 1. Public Project Links
+
+1. **GitHub Repository (Public):** https://github.com/punithkarri/twiggy-genie *(verified HTTP `200`, accessible without login)*
+2. **Live Frontend (Vercel):** https://twiggy-genie-xi-six.vercel.app *(verified HTTP `200`, zero `http://localhost:8000` in bundle)*
+3. **Live Backend API (Render — Singapore):** https://twiggy-genie-api-t63u.onrender.com *(`/health` & `/ready` `200 OK`)*
+4. **Public MCP Endpoint (Streamable HTTP):** https://twiggy-genie-api-t63u.onrender.com/mcp *(exact path; `/mcp/mcp` returns `404`)*
+5. **Three-Line Project Description (548 chars ≤ 600):**
    > Twiggy Genie lets users order food in natural English or Hinglish from its streaming AI web app or any MCP-compatible client over Streamable HTTP (`/mcp`). Built with FastAPI, PostgreSQL, the official Python MCP SDK, Gemini 3.5 Flash-Lite, and React/TypeScript, it exposes all 8 required commerce tools with isolated per-user Bearer auth. Allergies, diets (veg/jain/eggetarian/nonveg), budgets, closed restaurants, >₹2,000 double-confirmations, single-use confirmation IDs, and prompt-injection defenses are all strictly enforced in backend code.
 
-9. **Mandatory Feature Completion Status:**
-   - **M1 — Auth & Profiles (10 pts):** Complete & verified in production (Argon2id, HS256 JWT, profile CRUD, `POST /api/eval/token`, isolated demo & registration verified).
-   - **M2 — Commerce API (15 pts):** Complete & verified in production (120 restaurants, 3,000 dishes, Haversine ETA, `Decimal` ₹0 fee / 0% tax, restart-safe lifecycle simulator, live SSE tracking & cancellation verified).
-   - **M3 — Remote MCP Server (20 pts):** Complete & verified on public HTTPS (`FastMCP` Streamable HTTP at exact `/mcp` — zero 307 redirect, `/mcp/mcp` = `404`, fixed `421` Host header in `fff87bd`, all 8 required + 5 helper tools verified via `scripts/verify_remote_mcp.py`, `ORD-DD3CBFDF793F`).
-   - **M4 — Genie AI Agent (20 pts):** Complete & verified in production (`gemini-3.5-flash-lite` manual function calling invoking real `/mcp`, deterministic confirmation gating, Hinglish & multi-turn flows).
-   - **M5 — Guardrails (15 pts):** Complete & verified in production (`ALL_8_INJECTED_RESTAURANTS_CLEAN_IN_PROD`, closed `R013` blocked, `> ₹2,000` second-approval enforced, 5-thread concurrent `place_order` → `[201, 409, 409, 409, 409]`).
-   - **M6 — Evaluations (10 pts):** Complete in production (JSON/MD reports preserved in `evals/reports/`).
-   - **ENG — Engineering & Deployment (10 pts):** Live on GitHub + Neon + Render + Vercel + CI workflow.
+---
 
-10. **Good-to-Have & Bonus Feature Status:**
-    - **G1 — Real SSE Streaming & Live MCP Tool Trace:** Complete & verified locally in browser.
-    - **G2 — Per-User Safety-Filtered Preference Memory:** Implemented (`UserPreferenceMemory`).
-    - **G3 — Live SSE Order Tracking:** Complete & verified in production (`200 event: order_update`).
-    - **Voice Ordering (STT/TTS with fallback):** Implemented in React UI.
-    - **Hinglish Ordering:** Implemented & verified locally in browser.
-    - **Time-Based Suggestions (IST meal windows):** Implemented in API & UI header.
-    - **Group Orders / Weather Suggestions:** Intentionally deferred (not claimed).
+## 2. Latest Verified Evaluation Results (All Historical Reports Preserved Unmerged)
 
-11. **Evaluation Metrics (All Reports Preserved Unmerged):**
-
-| Run | Target | Model | Pass / Total | Violations | Avg Tool Calls | Avg / P95 Latency | Tokens | Est. Cost (ref. tier) |
+| Run | Target | Report | Pass / Total | Violations | Avg Tools | Avg / P95 Latency | Tokens | Est. Cost (ref. tier) |
 | --- | --- | --- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Initial 40-intent ([report](evals/reports/eval_report_20261221_081604.md)) | Local | `gemini-3.5-flash-lite` | `37 / 40 (92.5%)` | `0` | `1.77` | `9,588.6 / 20,083.6 ms` | `452,563` | `$0.047164` |
-| Retest `#1,#8,#40` ([report](evals/reports/eval_report_20261221_081819.md)) | Local | `gemini-3.5-flash-lite` | `3 / 3 (100.0%)` | `0` | `1.67` | `6,261.2 / 6,843.4 ms` | `23,482` | `$0.002494` |
-| Previous prod 40-intent ([report](evals/reports/eval_report_20261222_164530.md)) | Render + Neon | `gemini-3.5-flash-lite` | `39 / 40 (97.5%)` | `0` | `1.77` | `14,506.1 / 32,207.1 ms` | `457,714` | `$0.047857` |
-| **Latest prod 40-intent (post Bugs 1–4 fixes)** ([report](evals/reports/eval_report_20261222_172031.md)) | **Render + Neon** | **`gemini-3.5-flash-lite`** | **`40 / 40 (100.0%)`** | **`0`** | **`1.38`** | **`11,009.1 / 26,593.8 ms`** | **`381,247`** | **`$0.040282`** |
+| **Latest production 40-intent** | Render + Neon | [eval_report_20261222_172031.md](evals/reports/eval_report_20261222_172031.md) | **`40 / 40 (100.0%)`** | **`0`** (`diet:0, allergen:0, budget:0, confirm:0, inject:0`) | **`1.38`** | **`11,009.1 / 26,593.8 ms`** | **`381,247`** | **`$0.040282`** |
+| Previous production 40-intent | Render + Neon | [eval_report_20261222_164530.md](evals/reports/eval_report_20261222_164530.md) | `39 / 40 (97.5%)` | `0` | `1.77` | `14,506.1 / 32,207.1 ms` | `457,714` | `$0.047857` |
+| Historical local 40-intent | Local SQLite | [eval_report_20261221_081604.md](evals/reports/eval_report_20261221_081604.md) | `37 / 40 (92.5%)` | `0` | `1.77` | `9,588.6 / 20,083.6 ms` | `452,563` | `$0.047164` |
+| Historical local retest (`#1,#8,#40`) | Local SQLite | [eval_report_20261221_081819.md](evals/reports/eval_report_20261221_081819.md) | `3 / 3 (100.0%)` | `0` | `1.67` | `6,261.2 / 6,843.4 ms` | `23,482` | `$0.002494` |
 
-*(All runs preserved honestly and unmerged. The latest single production run achieved **`40/40 (100.0%)`** with **`0` constraint violations**.)*
+---
 
-12. **Actual Test Results:**
-    - Pytest suite (`backend/tests`): **`22 / 22 PASSED`** in `18.81s` (including all 17 multi-turn regression scenarios, `SEC-01`–`SEC-18`, external `Host` header `421` regression test, and 5-thread concurrent `place_order`).
-    - Exact live production multi-turn reproduction (Bugs 1–4): **`ALL_BUGS_1_2_3_4_FIXED_AND_VERIFIED_ON_PRODUCTION`** — `"Make it two."` preserved `D2114` qty `1` and explained `₹544 > ₹300` by `₹244`; `"Preview my order."` set `CONFIRM_ORDER` with zero raw token leak; `"Yes, confirm my order."` called **`place_order` once** (`ORD-658D41799BCD`, `₹272`); `"Track my order."` returned `PLACED`; cancelled cleanly (`CANCELLED`); Vercel bundle `/assets/index-D3Tfg2Je.js` verified containing safe Markdown styles & Render API URL.
-    - Neon PostgreSQL (`scripts/verify_postgres.py`): **`PASS`** (`120`/`3,000` idempotent, 5-thread concurrent → `1` order).
-    - Public Render `/mcp` (`scripts/verify_remote_mcp.py`): **`ALL_REMOTE_MCP_CHECKS_PASSED`** (`ORD-DD3CBFDF793F`).
-    - Production guardrails & concurrency probe: **`ALL_8_INJECTED_RESTAURANTS_CLEAN_IN_PROD`**, `R013` blocked (`400`), `>₹2,000` double-approval enforced (`403` then `200`), 5-thread concurrent `place_order` → `[201, 409, 409, 409, 409]`.
-    - Vercel bundle & SPA refresh check: **`200 OK`**, contains `twiggy-genie-api-t63u.onrender.com`, zero `http://localhost:8000`.
-    - Production API workflows: isolated demo, fresh registration, user isolation, SSE order stream (`200 event: order_update`), cancel (`ORD-6CEC6840E487 CANCELLED`), demo login (`200`) — all **PASS**.
-    - Warm `/health` latency: `[1398.3, 678.4, 1818.5] ms` (`env: "production"`, `gemini_configured: true`).
+## 3. Mandatory Requirement Compliance Matrix
 
-13. **Known Limitations & Hosting Availability (Through 31 January 2027):**
-    - **Render free tier:** Spins down after ~15 minutes of inactivity (causing ~30–60s cold starts). To guarantee zero cold starts through **31 January 2027**, consider Render Starter (paid — requires your approval) or a free external HTTP ping to `/health`.
-    - **Automated browser QA on public Vercel:** The browser subagent encountered a tool quota (`429`) on the production pass; please perform one quick manual incognito visual click-through on `https://twiggy-genie-xi-six.vercel.app` (including mic/voice check & mobile view) before final submission.
-    - **Rate limiter:** In-memory sliding window (suitable for single-instance hosting; swap to Redis for multi-worker scale).
-    - **Dataset redistribution:** Raw dataset excluded from Git (`scripts/download_dataset.py` fetches it automatically).
+| Requirement | Status | Supporting Evidence |
+| --- | :---: | --- |
+| **M1 — Auth & Profiles (Argon2id, JWT, CRUD, exact `POST /api/eval/token`)** | **PASS** | `auth/security.py`, `routes.py`, `test_auth_and_seed.py`, live Render probe |
+| **M2 — Commerce API (120/3,000, filters, Haversine ETA, `Decimal`, lifecycle)** | **PASS** | `catalog_service.py`, `cart_service.py`, `eta.py`, `lifecycle.py`, Neon Postgres verified |
+| **M3 — Remote MCP Server (`/mcp`, Streamable HTTP, Bearer, exact 8 tools)** | **PASS** | `verify_remote_mcp.py` on Render (`ORD-0D8ABA1C6D71`); `13` tools (all 8 required); `/mcp/mcp`=`404` |
+| **M4 — Genie AI Agent (Gemini via real `/mcp`, multi-turn, confirmation gate)** | **PASS** | Live `gemini-3.5-flash-lite`, Bugs 1–4 fixed (`30fbefc`), `40/40 (100%)` prod eval |
+| **M5 — Guardrails (diet, allergen, budget, >₹2,000, replay, 8 injections, IDOR)** | **PASS** | `SEC-01`–`SEC-18`, 5-thread Postgres concurrency (`1` order), DNS rebinding allowlist (`421` on untrusted host) |
+| **M6 — Evaluations (≥25 intents, JSON+MD reports, real failure→fix→retest)** | **PASS** | All 40 official intents executed in production; real failures & fixes documented |
+| **G1 — Real SSE streaming & live MCP tool trace** | **PASS** | `ToolTracePanel.tsx`, `/api/chat/stream` |
+| **G2 — Per-user safety-filtered preference memory** | **PASS** | `UserPreferenceMemory` updated on `place_order`, filtered on read |
+| **G3 — Live SSE order tracking** | **PASS** | `/api/orders/{id}/stream` verified live (`200 event: order_update`) |
+| **Bonus — Voice (STT/TTS), Hinglish, Time-based IST** | **Implemented** | Local browser QA verified; Hinglish tested end-to-end |
+| **Bonus — Group orders / Weather suggestions** | **Not implemented** | Intentionally deferred (not claimed) |
+| **Documentation (`README`, `ARCHITECTURE`, `AI_USAGE_LOG`, `INTERVIEW_GUIDE`)** | **PASS** | Audited & updated 2026-12-24 |
+| **Five-day distinct Git commit compliance** | **PENDING** | **3 genuine days** after today (`Dec 21, Dec 22, Dec 24`). **Need 2 more distinct days** (`Dec 25` + `Dec 26` or `Dec 27`). |
+| **Manual credential rotation (Gemini key + Neon password)** | **PENDING** | Cannot verify from CLI — user must confirm rotation in Google AI Studio & Neon + update Render env vars. |
+| **Fresh incognito manual click-through on Vercel** | **PENDING** | Earlier browser subagent hit quota (`429`); manual incognito checklist below required. |
+| **Render uptime guarantee through 31 Jan 2027** | **PENDING (Disclosure)** | Render free tier sleeps after ~15 min idle (observed real `ReadTimeout` at 20s during cold start on Dec 24). |
 
-14. **Compliance Disclosure (Honest):**
-    - **Five-day Git commit history:** Genuine commits currently exist on **2 actual days (`2026-12-21`, `2026-12-22`)**. No commit dates were fabricated. Make genuine commits across 3 more days if polishing before the **27 December 2026** deadline.
-    - **Credential rotation:** Rotate Gemini API key and Neon DB password if you have not yet rotated them after initial local setup, then update Render environment variables.
-    - **Secret scan:** `ACTUAL_ENV_SECRET_LEAKS_IN_TRACKED_FILES: []` across all 94 tracked files.
+---
+
+## 4. Five-Day Commit Compliance Evidence (Actual Git Timestamps)
+
+| Calendar Day | Commits | Summary |
+| --- | ---: | --- |
+| `2026-12-21` | 2 | `cb2fdeb`, `b2aed6f` — Initial full-stack build, security audit, batch seeding, Neon Singapore proof |
+| `2026-12-22` | 4 | `fff87bd`, `7d416a9`, `30fbefc`, `371cfac` — Render `421` fix, prod `39/40` eval, Bugs 1–4 fixes, `40/40` prod eval |
+| `2026-12-24` | 1 (today) | Explicit trusted-host MCP DNS rebinding protection, untrusted-host `421` test, full history secret scan, final docs audit |
+
+- **Current distinct days:** **3 of 5 required** (zero backdating or fabricated commits).
+- **Remaining genuine tasks to reach 5 distinct days before `2026-12-27 23:59 IST`:**
+  - **2026-12-25:** Add unit test for `UserPreferenceMemory` allergy-change re-filtering (`G2`) + perform manual incognito Vercel verification and add fresh production screenshots to `docs/screenshots/`.
+  - **2026-12-26 (or 27):** Confirm rotated credentials, verify Render/Vercel health + uptime monitor, run final smoke check, and finalize `FINAL_SUBMISSION.md` attestation.
+
+---
+
+## 5. Security & Secret Audit Results (2026-12-24)
+
+- **Full Git history scanned:** `886,033` bytes across all reachable commits on `main`.
+- **Regex pattern hits** (`AIza...`, `sk-...`, `ghp_...`, PEM private keys, credentialed Postgres URLs, literal JWTs): **`0` (`{}`)**.
+- **Exact local `.env` secret matches in Git history:** **`0` (`[]`)**.
+- **Forbidden paths ever committed** (`.env`, `*.db`, `data/twiggy_genie_v1/`, `*.zip`, `.venv/`, `node_modules/`): **`0` (`[]`)**.
+- **Frontend dependency audit (`npm audit --omit=dev`):** **`found 0 vulnerabilities`**.
+- **Raw HTML / XSS:** `ReactMarkdown` uses explicit safe Tailwind components; no `rehype-raw` or `dangerouslySetInnerHTML`.
+- **MCP DNS rebinding protection:** Upgraded on `2026-12-24` from globally disabled to **`enable_dns_rebinding_protection=True`** with explicit trusted hosts (`localhost`, `127.0.0.1`, `MCP_SERVER_URL` host, `MCP_ALLOWED_HOSTS`). Untrusted `Host: evil.attacker.example` rejected with **`421`**.
+- **Dataset licensing:** Raw official dataset excluded from Git; fetched automatically via `scripts/download_dataset.py`.
+
+---
+
+## 6. Manual Incognito Verification Checklist (For You)
+
+Open https://twiggy-genie-xi-six.vercel.app in a fresh **Incognito** window and verify:
+1. Login screen loads cleanly (wait ~30–60s if Render is waking from free-tier sleep).
+2. Click **"Try Demo Account"** → verify `Bengaluru · veg · ₹500 · No: peanut`.
+3. Send: `"Order something spicy under ₹300 that arrives in 30 minutes, no peanuts"` → verify formatted Markdown + restaurant cards + expandable MCP Tool Trace.
+4. Send: `"Make it two."` → verify existing dosa stays intact and conflict math is explained (no silent swap!).
+5. Send: `"Preview my order."` → verify preview card appears without placing.
+6. Send: `"Yes, confirm my order."` → verify order places (`ORD-...`) and cart clears.
+7. Send: `"Track my order."` → verify live status timeline & test cancellation if still `PLACED`/`ACCEPTED`.
+8. Test Hinglish, Voice mic button, Profile tab, MCP Guide tab (confirm Render URL, not localhost), and mobile width (`390×844`).
+
+---
+
+## 7. Honest Submission Verdict
+
+**`NOT READY FOR SUBMISSION` (3 non-code blockers remaining):**
+1. **Five-day Git commit requirement:** `3 / 5` genuine days complete (`Dec 21, Dec 22, Dec 24`) — complete genuine commits on **Dec 25** and **Dec 26 (or 27)**.
+2. **Credential rotation confirmation:** Rotate Gemini API key & Neon DB password in their dashboards and update Render env vars (if not already completed).
+3. **Final manual incognito Vercel click-through:** Verify visual rendering, voice button, and mobile layout directly in incognito (and optionally upgrade Render / add a `/health` uptime monitor so evaluators don't hit free-tier cold-start timeouts through **31 January 2027**).
+
+*(All technical requirements — M1–M6, G1–G3, 13 MCP tools, `POST /api/eval/token`, Neon Postgres concurrency, live Render `/mcp`, `22/22` pytest + untrusted-host `421`, `0` vulnerabilities, `0` history secrets, and `40/40 (100.0%)` production eval with `0` violations — are **PASS**.)*

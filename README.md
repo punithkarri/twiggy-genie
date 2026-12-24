@@ -42,6 +42,12 @@ Both `DELIVERY_FEE` and `TAX_RATE` are configurable via environment variables.
 
 ## Quick Start (Local)
 
+### Prerequisites
+- Python **3.11+** (verified on `3.13.7`)
+- Node.js **20+** and `npm` (verified on `v22.20.0`)
+- Git
+- A Google AI Studio **`GEMINI_API_KEY`** (required only for live AI chat & evaluations)
+
 ### 1. Backend
 
 ```powershell
@@ -202,7 +208,8 @@ Reports are written to `evals/reports/eval_report_<timestamp>.json` and `.md`.
 
 ## Documentation Index
 
-- [ARCHITECTURE.md](ARCHITECTURE.md) — Mermaid diagrams, ER diagram, confirmation & lifecycle flows
+- [FINAL_SUBMISSION.md](FINAL_SUBMISSION.md) — Competition compliance matrix, audit results & manual submission checklist
+- [ARCHITECTURE.md](ARCHITECTURE.md) — Mermaid diagrams, ER diagram, confirmation, concurrency & deployment flows
 - [BUILD_STATUS.md](BUILD_STATUS.md) — Phase-by-phase build status & remaining external credentials
 - [AI_USAGE_LOG.md](AI_USAGE_LOG.md) — Transparent AI-assisted development log
 - [INTERVIEW_GUIDE.md](INTERVIEW_GUIDE.md) — English + Telugu-English technical walkthrough

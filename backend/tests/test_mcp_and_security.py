@@ -20,6 +20,13 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 from sqlalchemy import select
 
+# Configure explicit trusted MCP host before importing app (tests DNS rebinding allowlist!)
+os.environ.setdefault("MCP_ALLOWED_HOSTS", "twiggy-genie-api-t63u.onrender.com")
+
+from app.config import get_settings  # noqa: E402
+
+get_settings.cache_clear()
+
 from app.database import SessionLocal
 from app.main import create_app
 from app.mcp.server import parse_tool_result, reset_mcp_session_manager
@@ -143,6 +150,28 @@ def test_sec_01_02_mcp_requires_valid_bearer_token(live_server_url):
         },
     )
     assert r_ext_host.status_code == 200, f"Expected 200 with external Host header, got {r_ext_host.status_code}: {r_ext_host.text}"
+
+    # Verify UNTRUSTED Host header IS rejected by explicit DNS rebinding protection (421)
+    r_evil_host = httpx.post(
+        mcp_url,
+        headers={
+            "Authorization": f"Bearer {tok_host}",
+            "Host": "evil.attacker.example",
+            "Accept": "application/json, text/event-stream",
+            "Content-Type": "application/json",
+        },
+        json={
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2025-11-25",
+                "capabilities": {},
+                "clientInfo": {"name": "evil-host-test", "version": "1.0"},
+            },
+        },
+    )
+    assert r_evil_host.status_code == 421, f"Expected 421 for untrusted Host, got {r_evil_host.status_code}"
 
 
 @pytest.mark.asyncio

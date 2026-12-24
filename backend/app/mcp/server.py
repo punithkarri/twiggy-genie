@@ -20,6 +20,7 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.auth.dependencies import resolve_user_from_token
+from app.config import get_settings
 from app.database import SessionLocal
 from app.guardrails.errors import DomainError
 from app.models import User
@@ -31,8 +32,8 @@ _current_user_id: contextvars.ContextVar[str | None] = contextvars.ContextVar(
 )
 
 # Mount FastMCP at /mcp with streamable_http_path="/" so the final endpoint is EXACTLY /mcp
-# (NOT /mcp/mcp!). Disable DNS rebinding host restriction BEFORE building the ASGI app so
-# reverse-proxied production domains (e.g., *.onrender.com) do not return 421 Misdirected Request.
+# (NOT /mcp/mcp!). Enforce explicit trusted Host allowlist for DNS rebinding protection.
+_mcp_trusted_hosts = get_settings().mcp_trusted_hosts
 mcp = FastMCP(
     name="Twiggy Genie MCP",
     instructions=(
@@ -45,7 +46,10 @@ mcp = FastMCP(
     stateless_http=True,
     json_response=True,
     streamable_http_path="/",
-    transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
+    transport_security=TransportSecuritySettings(
+        enable_dns_rebinding_protection=True,
+        allowed_hosts=_mcp_trusted_hosts,
+    ),
 )
 
 

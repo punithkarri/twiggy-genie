@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
@@ -55,8 +56,9 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.5-flash-lite"
 
-    # Internal MCP URL for the Genie Web Agent
+    # Internal MCP URL for the Genie Web Agent & explicit DNS rebinding trusted hosts
     mcp_server_url: str = "http://127.0.0.1:8000/mcp"
+    mcp_allowed_hosts: str = ""
 
     # Rate limits (requests / minute / IP)
     rate_limit_eval_token_per_min: int = 60
@@ -86,6 +88,37 @@ class Settings(BaseSettings):
     @property
     def is_sqlite(self) -> bool:
         return self.normalized_database_url.startswith("sqlite")
+
+    @property
+    def mcp_trusted_hosts(self) -> List[str]:
+        """Explicit Host allowlist for MCP DNS rebinding protection."""
+        from urllib.parse import urlparse
+
+        hosts: list[str] = [
+            "127.0.0.1",
+            "127.0.0.1:*",
+            "localhost",
+            "localhost:*",
+            "testserver",
+        ]
+        # Automatically trust hostname configured in MCP_SERVER_URL
+        if self.mcp_server_url:
+            parsed = urlparse(self.mcp_server_url.strip())
+            if parsed.hostname:
+                hosts.append(parsed.hostname)
+                hosts.append(f"{parsed.hostname}:*")
+        # Automatically trust Render's injected external hostname (when running on Render)
+        render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip()
+        if render_host:
+            hosts.append(render_host)
+            hosts.append(f"{render_host}:*")
+        # Allow any additional explicitly configured hosts (comma-separated)
+        for item in self.mcp_allowed_hosts.split(","):
+            h = item.strip()
+            if h:
+                hosts.append(h)
+        # Preserve order while deduplicating
+        return list(dict.fromkeys(hosts))
 
     @property
     def gemini_configured(self) -> bool:
